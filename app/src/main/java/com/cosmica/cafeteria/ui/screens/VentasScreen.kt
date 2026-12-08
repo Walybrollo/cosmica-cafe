@@ -333,6 +333,7 @@ private fun DialogoEditarVenta(
                     listOfNotNull(
                         when (venta.sellos) { 0 -> null; 1 -> "se le quita 1 sello"; else -> "se le quitan ${venta.sellos} sellos" },
                         if (venta.canje) "se le devuelve el café gratis" else null,
+                        if (venta.cumple) "se le devuelve el café de cumpleaños" else null,
                     ).takeIf { it.isNotEmpty() }?.joinToString(" y ", prefix = " A $quien ", postfix = ".").orEmpty()
                 }
                 Text("${Formato.fechaHora(venta.fecha)} por ${Formato.dinero(venta.total)}. Se descuenta del balance.$pasaporte")

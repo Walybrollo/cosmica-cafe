@@ -262,7 +262,7 @@ class CafeViewModel(private val repo: Repositorio, private val sesion: Sesion) :
         else dia.atTime(LocalTime.now()).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val consumo = metodoPago == Categorias.CONSUMO
         // El consumo del equipo no suma sellos.
-        val selloVenta = sello?.takeIf { !consumo && (it.sellos > 0 || it.canje) }
+        val selloVenta = sello?.takeIf { !consumo && (it.sellos > 0 || it.canje || it.cumple) }
         repo.registrarVenta(lineas, metodoPago, nombreUsuario, fecha, selloVenta)
         descontarStock(lineas.mapKeys { it.key.id })
         vaciarCarrito()

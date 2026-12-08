@@ -69,6 +69,29 @@ Android aparece el botón *Instalar la app*; en iPhone, *Compartir → Agregar a
 Con **Guardar mis sellos con Google** el pasaporte queda en su cuenta: si cambia de teléfono o borra el navegador,
 toca *Ya tengo pasaporte: entrar con Google* y recupera sus sellos. Sin eso, el pasaporte vive solo en ese navegador.
 
+### Felicitaciones y café de cumpleaños
+
+- El pasaporte festeja con papelitos cuando el cliente completa los 6 sellos, cuando canjea su café gratis y en su
+  cumpleaños.
+- Después del primer canje le pide su **cumple** (día y mes, se carga una sola vez). También lo puede cargar desde el
+  botón 🎂 del pasaporte.
+- Desde el día del cumple y durante 7 días tiene un **café de regalo** (una vez por año). Al escanear su QR en la app
+  del local aparece *Café de cumpleaños*: se descuenta como el café gratis. Si se borra la venta, se le devuelve.
+
+**Notificación el día del cumple (opcional, gratis).** Todos los días a las 9 GitHub manda la notificación
+"Hoy es tu cumple, pasá a buscar tu café gratis" (`.github/workflows/cumples.yml`). Para activarla, una sola vez:
+
+1. Firebase → ⚙️ *Configuración del proyecto* → *General* → *Tus apps*: si no hay una app **Web** (`</>`), agregala
+   (nombre: *Pasaporte*). Copiá el `appId` que muestra y pegalo en `docs/config.js`.
+2. Misma pantalla, pestaña **Cloud Messaging** → *Certificados push web* → **Generar par de claves**. Copiá la clave y
+   pegala en `AVISOS_VAPID` de `docs/config.js`.
+3. Pestaña **Cuentas de servicio** → **Generar nueva clave privada** (baja un archivo .json). En GitHub → *Settings* →
+   *Secrets and variables* → *Actions* → **New repository secret**: nombre `FIREBASE_SA`, valor = todo el contenido
+   del archivo. Después borrá el archivo de la computadora: es una llave de la base de datos.
+
+En iPhone la notificación solo llega si el cliente instaló el pasaporte en la pantalla de inicio. Sin estos pasos
+todo lo demás funciona igual: el cliente ve el cartel de cumple al abrir el pasaporte.
+
 ## Cómo obtener el APK
 
 El proyecto está preparado para que GitHub arme el APK solo cada vez que se sube un cambio

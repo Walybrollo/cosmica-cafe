@@ -38,6 +38,8 @@ data class Venta(
     /** Sellos que se le sumaron al cliente con esta venta y si canjeó su café gratis (para devolverlos si se borra). */
     val sellos: Int = 0,
     val canje: Boolean = false,
+    /** true si con esta venta el cliente usó su café de cumpleaños. */
+    val cumple: Boolean = false,
 )
 
 val Venta.subtotal: Double get() = items.sumOf { it.cantidad * it.precioUnitario }
@@ -86,15 +88,43 @@ data class Cliente(
     val codigo: String,
     val sellos: Int,
     val canjes: Int,
-)
+    /** Cumpleaños "MM-DD" que cargó el cliente en el pasaporte (vacío si no lo cargó). */
+    val cumple: String = "",
+    /** Año en que usó su último café de cumpleaños (0 si nunca). */
+    val cumpleCanjeado: Int = 0,
+) {
+    /**
+     * Si hoy tiene el café de cumpleaños disponible, el año de ese cumple; si no, null.
+     * Vale desde el día del cumple y los [Pasaporte.DIAS_CUMPLE] - 1 días siguientes, una vez por año.
+     */
+    fun cumpleDisponible(hoy: java.time.LocalDate = java.time.LocalDate.now()): Int? {
+        val partes = cumple.split("-").mapNotNull { it.toIntOrNull() }
+        if (partes.size != 2) return null
+        val (mes, dia) = partes
+        return listOf(hoy.year, hoy.year - 1).firstOrNull { anio ->
+            val ym = java.time.YearMonth.of(anio, mes.coerceIn(1, 12))
+            val inicio = ym.atDay(dia.coerceIn(1, ym.lengthOfMonth())) // 29/2 en años no bisiestos = 28/2
+            !hoy.isBefore(inicio) && hoy.isBefore(inicio.plusDays(Pasaporte.DIAS_CUMPLE)) && cumpleCanjeado != anio
+        }
+    }
+}
 
 object Pasaporte {
     /** Con 6 sellos, el 7mo café es gratis. Tiene que coincidir con docs/config.js. */
     const val SELLOS_PARA_PREMIO = 6
+    /** Días que dura el café de cumpleaños desde el día del cumple. Tiene que coincidir con docs/config.js. */
+    const val DIAS_CUMPLE = 7L
 }
 
 /** Lo que se le sella a un cliente al cobrar: cafés sellados y si canjea su café gratis. */
-data class SelloVenta(val cliente: Cliente, val sellos: Int, val canje: Boolean, val descuento: Double)
+data class SelloVenta(
+    val cliente: Cliente,
+    val sellos: Int,
+    val canje: Boolean,
+    val descuento: Double,
+    /** Usa su café de cumpleaños. */
+    val cumple: Boolean = false,
+)
 
 data class Gasto(
     val id: String = "",

@@ -7,7 +7,16 @@ export const firebaseConfig = {
   projectId: "cosmica-cafe",
   storageBucket: "cosmica-cafe.firebasestorage.app",
   messagingSenderId: "255888566458",
+  // Hace falta para las notificaciones: sale de registrar la app Web en Firebase.
+  appId: "",
 };
 
 // Cuántos sellos hacen falta para el café gratis (el 7mo va por la casa).
 export const SELLOS_PARA_PREMIO = 6;
+
+// Días que dura el café de cumpleaños desde el día del cumple (una vez por año).
+export const DIAS_CUMPLE = 7;
+
+// Clave pública para las notificaciones (Firebase > Configuración del proyecto > Cloud Messaging >
+// Certificados push web > Generar par de claves). Vacía = no se ofrece el aviso por notificación.
+export const AVISOS_VAPID = "";

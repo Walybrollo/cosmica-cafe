@@ -410,11 +410,15 @@ private fun HojaCobro(
     var cliente by remember { mutableStateOf<Cliente?>(null) }
     var sellos by remember { mutableIntStateOf(0) }
     var canje by remember { mutableStateOf(false) }
+    var cumple by remember { mutableStateOf(false) }
     val cafes = lineas.filter { it.esCafe() }
     val cantidadCafes = cafes.sumOf { carrito[it.id] ?: 0 }
-    // El café gratis es el más caro de los cafés del pedido (o del pedido, si no hay cafés).
-    val precioGratis = (cafes.ifEmpty { lineas }).maxOfOrNull { it.precio } ?: 0.0
-    val descuento = if (cliente != null && canje && !consumo) precioGratis.coerceAtMost(total) else 0.0
+    // Los cafés gratis son los más caros de los cafés del pedido (o del pedido, si no hay cafés).
+    val precios = (cafes.ifEmpty { lineas }).flatMap { p -> List(carrito[p.id] ?: 0) { p.precio } }.sortedDescending()
+    val precioGratis = precios.firstOrNull() ?: 0.0
+    val regalados = if (cliente == null || consumo) 0 else listOf(canje, cumple).count { it }
+    // Si canjea el café gratis y el de cumpleaños juntos, se regalan los dos más caros.
+    val descuento = precios.take(regalados).sum().coerceAtMost(total)
 
     ModalBottomSheet(onDismissRequest = alCerrar, sheetState = estado, containerColor = Tarjeta) {
         Column(
@@ -474,13 +478,20 @@ private fun HojaCobro(
                     alElegirCliente = { c ->
                         cliente = c
                         canje = false
+                        cumple = false
                         sellos = maxOf(1, cantidadCafes)
                     },
-                    alQuitarCliente = { cliente = null; canje = false },
+                    alQuitarCliente = { cliente = null; canje = false; cumple = false },
                     alCambiarSellos = { sellos = it.coerceAtLeast(0) },
                     alCanjear = { quiere ->
                         canje = quiere
                         // El café regalado no suma sello.
+                        sellos = if (quiere) (sellos - 1).coerceAtLeast(0) else sellos + 1
+                    },
+                    cumple = cumple,
+                    alUsarCumple = { quiere ->
+                        cumple = quiere
+                        // El café de cumpleaños tampoco suma sello.
                         sellos = if (quiere) (sellos - 1).coerceAtLeast(0) else sellos + 1
                     },
                 )
@@ -494,12 +505,14 @@ private fun HojaCobro(
             )
             Button(
                 onClick = {
-                    val sello = cliente?.let { SelloVenta(it, sellos, canje, descuento) }
+                    val sello = cliente?.let { SelloVenta(it, sellos, canje, descuento, cumple) }
                     vm.cobrar(metodo, dia, sello)?.let { cobrado ->
                         val cuando = if (dia == null) "" else " el ${Formato.dia(dia)}"
                         val pasaporte = sello?.takeIf { !consumo }?.let { s ->
                             val nombre = s.cliente.nombre.ifBlank { "el cliente" }
                             when {
+                                s.canje && s.cumple -> " · café gratis y café de cumple para $nombre"
+                                s.cumple -> " · ¡feliz cumple, $nombre! Café de regalo"
                                 s.canje -> " · café gratis canjeado por $nombre"
                                 s.sellos == 1 -> " · 1 sello para $nombre"
                                 s.sellos > 1 -> " · ${s.sellos} sellos para $nombre"

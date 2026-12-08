@@ -86,6 +86,35 @@
   .codigo b { color: var(--texto); font-size: 20px; letter-spacing: 4px; display: block; }
   .pie { text-align: center; color: var(--suave); font-size: 12px; margin-top: 22px; line-height: 1.6; }
   .error { border-color: #4A1820; overflow-wrap: anywhere; }
+
+  /* Cumpleaños */
+  .cumple-hoy { background: linear-gradient(135deg, #3A2E1C, #1B2246); border: 1px solid #F2B35B99; border-radius: 18px; padding: 16px; text-align: center; margin-top: 14px; }
+  .cumple-hoy .torta { font-size: 34px; display: block; animation: latido 1.6s ease-in-out infinite; }
+  .cumple-hoy strong { display: block; font-size: 19px; margin-top: 4px; }
+  @keyframes latido { 50% { transform: scale(1.12); } }
+  .cumple-dato { text-align: center; font-size: 13px; color: var(--suave); margin-top: 14px; }
+  button.link { background: none; color: var(--ambar); width: auto; padding: 6px 4px; margin: 10px auto 0; display: block; font-weight: 800; font-size: 14px; }
+
+  /* Ventanas: felicitaciones y cumpleaños */
+  .capa { position: fixed; inset: 0; z-index: 10; background: #070A16d9; backdrop-filter: blur(3px);
+    display: flex; align-items: center; justify-content: center; padding: 16px; animation: aparecer .25s ease-out; }
+  @keyframes aparecer { from { opacity: 0; } }
+  .capa canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .ventana { position: relative; width: 100%; max-width: 380px; background: var(--tarjeta); border: 1px solid #F2B35B88;
+    border-radius: 26px; padding: 26px 20px 20px; text-align: center; box-shadow: 0 20px 60px #000a;
+    animation: subir .6s cubic-bezier(.2,1.5,.4,1) both; }
+  @keyframes subir { from { transform: translateY(40px) scale(.85); opacity: 0; } }
+  .ventana .icono { font-size: 56px; line-height: 1; display: block; animation: flotar 2.4s ease-in-out infinite; }
+  @keyframes flotar { 50% { transform: translateY(-8px) rotate(-4deg); } }
+  .ventana h2 { font-size: 24px; margin: 12px 0 6px; }
+  .ventana p { color: var(--suave); }
+  .fila { display: flex; gap: 10px; margin-top: 16px; }
+  select { flex: 1; font: inherit; font-size: 17px; color: var(--texto); background: var(--tarjeta2); border: 1px solid var(--borde);
+    border-radius: 14px; padding: 13px 12px; appearance: none; text-align: center; }
+  select:focus { border-color: var(--ambar); outline: none; }
+  .check { display: flex; gap: 10px; align-items: center; justify-content: center; margin: 14px 0 0; color: var(--texto); font-size: 14px; }
+  .check input { width: 20px; height: 20px; accent-color: var(--ambar); margin: 0; }
+  @media (prefers-reduced-motion: reduce) { .ventana, .ventana .icono, .cumple-hoy .torta, .capa { animation: none; } }
 </style>
 </head>
 <body>
@@ -115,6 +144,13 @@
       <svg id="orbita" class="orbita" viewBox="0 0 300 300" aria-hidden="true"></svg>
       <div class="estado" id="estado"></div>
       <div class="premio" id="premio" hidden></div>
+      <div class="cumple-hoy" id="cumpleHoy" hidden>
+        <span class="torta">🎂</span>
+        <strong id="cumpleHoyTitulo"></strong>
+        <span class="suave" id="cumpleHoyTexto"></span>
+      </div>
+      <p class="cumple-dato" id="cumpleDato" hidden></p>
+      <button class="link" id="cargarCumple" type="button" hidden>🎂 Cargá tu cumple y te regalamos un café</button>
     </div>
     <div class="tarjeta" style="text-align:center">
       <h2>Mostrá este QR al pagar</h2>
@@ -132,6 +168,32 @@
     </div>
   </section>
 
+  <div class="capa" id="fiesta" hidden>
+    <canvas id="confeti"></canvas>
+    <div class="ventana" role="dialog" aria-modal="true" aria-labelledby="fiestaTitulo">
+      <span class="icono" id="fiestaIcono"></span>
+      <h2 id="fiestaTitulo"></h2>
+      <p id="fiestaTexto"></p>
+      <button id="fiestaOk" type="button">¡Genial!</button>
+    </div>
+  </div>
+
+  <div class="capa" id="ventanaCumple" hidden>
+    <form class="ventana" id="formCumple" role="dialog" aria-modal="true" aria-labelledby="cumpleTitulo">
+      <span class="icono">🎂</span>
+      <h2 id="cumpleTitulo">¿Cuándo es tu cumple?</h2>
+      <p>Para tu cumpleaños te regalamos un café. Vale esa semana, mostrando tu QR.</p>
+      <div class="fila">
+        <select id="cumpleDia" aria-label="Día" required></select>
+        <select id="cumpleMes" aria-label="Mes" required></select>
+      </div>
+      <label class="check" id="avisarCaja" hidden><input type="checkbox" id="avisar" checked> Avisame ese día con una notificación</label>
+      <button id="cumpleGuardar" type="submit">Guardar mi cumple</button>
+      <button id="cumpleLuego" class="secundario" type="button">Ahora no</button>
+      <p class="pie" style="margin-top:10px">El cumple se carga una sola vez.</p>
+    </form>
+  </div>
+
   <section id="error" class="tarjeta error" hidden>
     <h2>No pudimos abrir tu pasaporte</h2>
     <p class="suave" id="errorTexto"></p>
@@ -140,7 +202,7 @@
 </main>
 
 <script type="module">
-import { firebaseConfig, SELLOS_PARA_PREMIO as META } from "./config.js";
+import { firebaseConfig, SELLOS_PARA_PREMIO as META, DIAS_CUMPLE, AVISOS_VAPID } from "./config.js";
 
 const $ = (id) => document.getElementById(id);
 const mostrar = (id) => ["cargando", "bienvenida", "pasaporte", "error"].forEach((s) => ($(s).hidden = s !== id));
@@ -219,7 +281,163 @@ function pintar(c) {
   $("premio").textContent = gratis > 1 ? `Tenés ${gratis} cafés gratis. Pedilos cuando quieras.` : "Mostrá tu QR y pedí tu café gratis ☕";
   $("codigo").textContent = c.codigo || "";
   dibujarQR(c.qr);
+  pintarCumple(c);
   mostrar("pasaporte");
+}
+
+// ---- Cumpleaños ----
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const hoy = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+
+/** Día del cumple en un año dado (el 29/2 cae el 28/2 si el año no es bisiesto). */
+function diaDeCumple(cumple, anio) {
+  const [m, d] = cumple.split("-").map(Number);
+  const ultimo = new Date(anio, m, 0).getDate();
+  return new Date(anio, m - 1, Math.min(d, ultimo));
+}
+
+/** Si hoy tiene el café de cumpleaños disponible: { anio, hasta }. Si no, null. Igual que en la app del local. */
+function cumpleDisponible(c) {
+  if (!/^\d\d-\d\d$/.test(c.cumple || "")) return null;
+  const h = hoy();
+  for (const anio of [h.getFullYear(), h.getFullYear() - 1]) {
+    const inicio = diaDeCumple(c.cumple, anio);
+    const fin = new Date(inicio); fin.setDate(fin.getDate() + DIAS_CUMPLE);
+    if (h >= inicio && h < fin && c.cumpleCanjeado !== anio) {
+      const hasta = new Date(fin); hasta.setDate(hasta.getDate() - 1);
+      return { anio, hoyEsElDia: h.getTime() === inicio.getTime(), hasta };
+    }
+  }
+  return null;
+}
+
+const textoFecha = (f) => `${f.getDate()} de ${MESES[f.getMonth()]}`;
+
+function pintarCumple(c) {
+  const disp = cumpleDisponible(c);
+  $("cumpleHoy").hidden = !disp;
+  if (disp) {
+    const nombre = (c.nombre || "").trim();
+    $("cumpleHoyTitulo").textContent = disp.hoyEsElDia ? `¡Feliz cumple${nombre ? ", " + nombre : ""}!` : "¡Es tu semana de cumple!";
+    $("cumpleHoyTexto").textContent = `Tu café de cumpleaños va por la casa. Mostrá tu QR al pagar. Vale hasta el ${textoFecha(disp.hasta)}.`;
+  }
+  const tiene = /^\d\d-\d\d$/.test(c.cumple || "");
+  $("cumpleDato").hidden = !tiene || !!disp;
+  if (tiene) $("cumpleDato").textContent = `🎂 Tu cumple: ${textoFecha(diaDeCumple(c.cumple, 2024))}. Esa semana tenés un café de regalo.`;
+  $("cargarCumple").hidden = tiene;
+}
+
+// Ventana para cargar el cumple. Se guarda con la función que pone iniciar() (o la de la demo).
+let guardarCumple = async () => {};
+let puedeAvisar = async () => false;
+(function armarSelects() {
+  const dia = $("cumpleDia"), mes = $("cumpleMes");
+  dia.add(new Option("Día", "", true, true)); dia.options[0].disabled = true;
+  mes.add(new Option("Mes", "", true, true)); mes.options[0].disabled = true;
+  for (let d = 1; d <= 31; d++) dia.add(new Option(d, String(d).padStart(2, "0")));
+  MESES.forEach((m, i) => mes.add(new Option(m[0].toUpperCase() + m.slice(1), String(i + 1).padStart(2, "0"))));
+})();
+
+async function abrirVentanaCumple() {
+  $("avisarCaja").hidden = !(await puedeAvisar());
+  $("ventanaCumple").hidden = false;
+}
+$("cargarCumple").addEventListener("click", abrirVentanaCumple);
+$("cumpleLuego").addEventListener("click", () => ($("ventanaCumple").hidden = true));
+$("formCumple").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const d = $("cumpleDia").value, m = $("cumpleMes").value;
+  if (!d || !m) return;
+  if (Number(d) > new Date(2024, Number(m), 0).getDate()) { alert("Ese día no existe en ese mes."); return; }
+  $("cumpleGuardar").disabled = true;
+  try {
+    await guardarCumple(`${m}-${d}`, !$("avisarCaja").hidden && $("avisar").checked);
+    $("ventanaCumple").hidden = true;
+  } catch (e) {
+    alert("No se pudo guardar tu cumple (" + (e.code || e.message) + ").");
+  } finally {
+    $("cumpleGuardar").disabled = false;
+  }
+});
+
+// ---- Felicitaciones ----
+let alCerrarFiesta = null;
+function fiesta(icono, titulo, texto, despues) {
+  $("fiestaIcono").textContent = icono;
+  $("fiestaTitulo").textContent = titulo;
+  $("fiestaTexto").textContent = texto;
+  alCerrarFiesta = despues || null;
+  $("fiesta").hidden = false;
+  if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
+  confeti($("confeti"));
+}
+$("fiestaOk").addEventListener("click", () => {
+  $("fiesta").hidden = true;
+  const sigue = alCerrarFiesta; alCerrarFiesta = null;
+  if (sigue) sigue();
+});
+
+/** Lluvia de papelitos y estrellas con los colores de los planetas. */
+function confeti(canvas) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const ctx = canvas.getContext("2d");
+  const dpr = devicePixelRatio || 1;
+  const W = canvas.width = innerWidth * dpr, H = canvas.height = innerHeight * dpr;
+  const colores = ["#F2B35B", "#8EC5FF", "#FF8A7A", "#B9A6FF", "#6FD08C", "#F5A3C7", "#FFFFFF"];
+  const piezas = Array.from({ length: 140 }, (_, i) => ({
+    x: W / 2 + (Math.random() - .5) * W * .3, y: H * .45,
+    vx: (Math.random() - .5) * 22 * dpr, vy: (-Math.random() * 18 - 8) * dpr,
+    r: (4 + Math.random() * 6) * dpr, giro: Math.random() * 6, vg: (Math.random() - .5) * .3,
+    color: colores[i % colores.length], estrella: i % 5 === 0,
+  }));
+  const inicio = performance.now();
+  (function cuadro(t) {
+    const pasado = t - inicio;
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalAlpha = Math.max(0, 1 - Math.max(0, pasado - 2600) / 900);
+    for (const p of piezas) {
+      p.vy += .45 * dpr; p.vx *= .985; p.vy *= .985; p.x += p.vx; p.y += p.vy; p.giro += p.vg;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.giro); ctx.fillStyle = p.color;
+      if (p.estrella) {
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) { const rr = k % 2 ? p.r * .45 : p.r * 1.2, a = k * Math.PI / 5; ctx.lineTo(Math.sin(a) * rr, -Math.cos(a) * rr); }
+        ctx.fill();
+      } else ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+      ctx.restore();
+    }
+    if (pasado < 3500 && !$("fiesta").hidden) requestAnimationFrame(cuadro);
+    else ctx.clearRect(0, 0, W, H);
+  })(inicio);
+}
+
+/**
+ * Compara con lo último que vio este teléfono y festeja lo nuevo: pasaporte completo,
+ * café gratis canjeado (y ahí pide el cumple si falta) o cumpleaños.
+ */
+function revisarFiestas(id, c) {
+  const clave = "fiestas-" + id;
+  let antes = null;
+  try { antes = JSON.parse(localStorage.getItem(clave)); } catch {}
+  const s = Math.max(0, c.sellos || 0), canjes = c.canjes || 0, anioCumple = c.cumpleCanjeado || 0;
+  const disp = cumpleDisponible(c);
+  const ahora = { sellos: s, canjes, anioCumple, saludo: antes?.saludo || 0 };
+  const nombre = (c.nombre || "").trim();
+  const sinCumple = !/^\d\d-\d\d$/.test(c.cumple || "");
+  const pedirCumple = () => { if (sinCumple) setTimeout(abrirVentanaCumple, 300); };
+
+  if (antes) {
+    if (anioCumple && anioCumple !== antes.anioCumple) {
+      fiesta("🎂", "¡Feliz cumple!", "Disfrutá tu café de cumpleaños. ¡Que tengas un viaje increíble alrededor del sol!");
+    } else if (canjes > antes.canjes) {
+      fiesta("☕", "¡Café gratis!", `¡Disfrutalo${nombre ? ", " + nombre : ""}! Ya arrancás a juntar planetas para el próximo.`, pedirCumple);
+    } else if (s >= META && antes.sellos < META) {
+      fiesta("🚀", "¡Misión cumplida!", "Completaste tu pasaporte. Tu próximo café va por la casa: mostrá tu QR al pedirlo.");
+    } else if (disp && antes.saludo !== disp.anio) {
+      fiesta("🎂", disp.hoyEsElDia ? "¡Hoy es tu cumple!" : "¡Es tu semana de cumple!", "Pasá por Cósmica: tu café va por la casa.");
+    }
+  }
+  if (disp) ahora.saludo = disp.anio;
+  try { localStorage.setItem(clave, JSON.stringify(ahora)); } catch {}
 }
 
 function nuevoCodigo() {
@@ -236,7 +454,17 @@ function fallar(texto) {
 // Vista de muestra sin conexión: index.html?demo=4
 const demo = new URLSearchParams(location.search).get("demo");
 if (demo !== null) {
-  pintar({ nombre: "Ana", sellos: Number(demo) || 0, codigo: "K7P2QX", qr: "demo-cliente-cosmica" });
+  // Extras de la demo: &cumple=12-08 (cumple cargado) y &fiesta=premio|canje|cumple (simula lo que acaba de pasar).
+  const q = new URLSearchParams(location.search);
+  const c = { nombre: "Ana", sellos: Number(demo) || 0, canjes: 1, codigo: "K7P2QX", qr: "demo-cliente-cosmica", cumple: q.get("cumple") || "" };
+  const f = q.get("fiesta");
+  const antes = { sellos: f === "premio" ? META - 1 : c.sellos, canjes: f === "canje" ? 0 : 1, anioCumple: 0, saludo: 0 };
+  if (f === "cumple") c.cumpleCanjeado = hoy().getFullYear();
+  try { localStorage.setItem("fiestas-demo", JSON.stringify(antes)); } catch {}
+  guardarCumple = async (cumple) => { c.cumple = cumple; pintar(c); };
+  puedeAvisar = async () => true;
+  pintar(c);
+  revisarFiestas("demo", c);
   $("guardar").hidden = false;
 } else {
   iniciar().catch((e) => fallar("Revisá tu conexión a internet. (" + (e.code || e.message) + ")"));
@@ -277,9 +505,53 @@ async function iniciar() {
         mostrar("bienvenida");
         return;
       }
-      pintar({ ...snap.data(), qr: u.uid });
+      const datos = snap.data();
+      pintar({ ...datos, qr: u.uid });
+      revisarFiestas(u.uid, datos);
+      refrescarAviso(datos);
     }, (e) => fallar("No se pudo leer tu pasaporte. (" + e.code + ")"));
   });
+
+  // ---- Cumple y notificaciones ----
+  let mensajeria = null;
+  async function obtenerMensajeria() {
+    if (!AVISOS_VAPID || !firebaseConfig.appId || !("Notification" in window) || !("serviceWorker" in navigator)) return null;
+    if (mensajeria) return mensajeria;
+    const m = await import(`https://www.gstatic.com/firebasejs/${v}/firebase-messaging.js`);
+    if (!(await m.isSupported())) return null;
+    mensajeria = { m, msg: m.getMessaging(app) };
+    return mensajeria;
+  }
+  // En iPhone las notificaciones solo andan con el pasaporte instalado en la pantalla de inicio.
+  puedeAvisar = async () => window.Notification?.permission !== "denied" && !!(await obtenerMensajeria().catch(() => null));
+
+  async function pedirToken() {
+    const x = await obtenerMensajeria();
+    if (!x) return null;
+    return x.m.getToken(x.msg, { vapidKey: AVISOS_VAPID, serviceWorkerRegistration: await navigator.serviceWorker.ready });
+  }
+
+  guardarCumple = async (cumple, avisar) => {
+    await fs.updateDoc(ref, { cumple });
+    if (!avisar) return;
+    try {
+      const token = await pedirToken(); // pide permiso para notificaciones
+      if (token) await fs.updateDoc(ref, { avisos: token });
+    } catch (e) {
+      console.warn("Sin notificaciones:", e);
+    }
+  };
+
+  // Si ya dio permiso, mantiene al día la dirección para avisarle (cambia cada tanto).
+  let avisoRevisado = false;
+  async function refrescarAviso(datos) {
+    if (avisoRevisado || !datos.cumple || !("Notification" in window) || Notification.permission !== "granted") return;
+    avisoRevisado = true;
+    try {
+      const token = await pedirToken();
+      if (token && token !== datos.avisos) await fs.updateDoc(ref, { avisos: token });
+    } catch {}
+  }
 
   $("formNombre").addEventListener("submit", async (ev) => {
     ev.preventDefault();
