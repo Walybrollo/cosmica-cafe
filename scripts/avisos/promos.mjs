@@ -16,9 +16,12 @@ initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SA)) });
 const db = getFirestore();
 const fcm = getMessaging();
 
-const pendientes = await db.collection("promos").where("enviada", "==", false).get();
-if (pendientes.empty) {
-  console.log("No hay promos nuevas.");
+// Pendientes de envío: se saltean los borradores y las programadas para más tarde.
+const ahora = Date.now();
+const pendientes = (await db.collection("promos").where("enviada", "==", false).get()).docs
+  .filter((d) => !d.data().borrador && (d.data().programadaPara || 0) <= ahora);
+if (!pendientes.length) {
+  console.log("No hay promos para mandar ahora.");
   process.exit(0);
 }
 
@@ -26,7 +29,7 @@ const clientes = await db.collection("clientes").where("promos", "==", true).get
 const destinos = clientes.docs.filter((d) => d.data().avisos).map((d) => ({ ref: d.ref, token: d.data().avisos }));
 const corto = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
 
-for (const doc of pendientes.docs.sort((a, b) => (a.data().creada || 0) - (b.data().creada || 0))) {
+for (const doc of pendientes.sort((a, b) => (a.data().creada || 0) - (b.data().creada || 0))) {
   const p = doc.data();
   const titulo = (p.titulo || "").trim() || "🪐 Nueva promo en Cósmica";
   const datos = {

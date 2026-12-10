@@ -172,8 +172,16 @@ class CafeViewModel(private val repo: Repositorio, private val sesion: Sesion) :
 
     val promos: StateFlow<List<Promo>> = estado(conSesion { repo.promos() }, emptyList())
 
-    fun enviarPromo(titulo: String, texto: String, imagen: String) =
-        repo.nuevaPromo(titulo.trim(), texto.trim(), imagen, nombreUsuario)
+    /** Guarda la promo: como borrador, para mandar ya ([programadaPara] = 0) o en un día y hora. */
+    fun guardarPromo(id: String, titulo: String, texto: String, imagen: String, borrador: Boolean, programadaPara: Long) =
+        repo.guardarPromo(
+            Promo(
+                id = id, titulo = titulo.trim(), texto = texto.trim(), imagen = imagen, creadaPor = nombreUsuario,
+                borrador = borrador, programadaPara = programadaPara,
+            )
+        )
+
+    fun borrarPromo(p: Promo) = repo.borrarPromo(p.id)
 
     fun quitarPromo(p: Promo) = repo.quitarPromo(p.id)
 

@@ -95,8 +95,12 @@ todo lo demás funciona igual: el cliente ve el cartel de cumple al abrir el pas
 ### Promos por notificación
 
 - **Mandar una promo:** en la app del local, *Menú* → pestaña **Promos**. Escribís el título y/o el mensaje, podés
-  agregar una imagen (se achica sola) y tocás *Enviar promo*. GitHub la manda en 15 a 30 minutos
+  agregar una imagen (se achica sola) y tocás *Enviar*. GitHub la manda en 15 a 30 minutos
   (`.github/workflows/promos.yml`). Para que salga al instante: *Actions* → *Promos por notificación* → *Run workflow*.
+- **Borradores:** *Guardar borrador* la deja guardada sin mandarla; después la abrís con *Editar* y la mandás.
+- **Programar:** tocás *Programar*, elegís día y hora, y después el botón *Programar*. Sale en la primera pasada de
+  GitHub después de esa hora (hasta 30 minutos más tarde). Se puede editar o borrar mientras no salió.
+  Los borradores y las programadas no aparecen en el pasaporte hasta que se mandan.
 - **Quién la recibe:** los clientes que tocaron *Quiero recibir las promos* en su pasaporte. Además, las promos
   vigentes se ven en el pasaporte de todos hasta que toques *Terminar*.
 - La imagen se ve en la notificación en Android; en iPhone llega solo el texto (y el cliente necesita el pasaporte

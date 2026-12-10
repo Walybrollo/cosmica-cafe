@@ -30,10 +30,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -74,6 +84,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 private const val MAX_TITULO = 60
 private const val MAX_TEXTO = 200
@@ -92,6 +108,12 @@ fun PromosScreen(vm: CafeViewModel, modifier: Modifier) {
     var confirmar by remember { mutableStateOf(false) }
     var suscriptos by remember { mutableStateOf<Long?>(null) }
     var quitar by remember { mutableStateOf<Promo?>(null) }
+    var borrar by remember { mutableStateOf<Promo?>(null) }
+    // Borrador que se está editando (vacío = promo nueva) y cuándo mandarla (null = ahora).
+    var editando by rememberSaveable { mutableStateOf("") }
+    var cuando by rememberSaveable { mutableStateOf<Long?>(null) }
+    var eligiendoCuando by remember { mutableStateOf(false) }
+    val limpiar = { titulo = ""; texto = ""; imagen = ""; editando = ""; cuando = null }
 
     LaunchedEffect(promos.size) { suscriptos = vm.clientesConPromos() }
 
@@ -107,12 +129,17 @@ fun PromosScreen(vm: CafeViewModel, modifier: Modifier) {
     }
 
     val puedeEnviar = (titulo.isNotBlank() || texto.isNotBlank() || imagen.isNotEmpty()) && !preparando
+    val pendientes = promos.filter { !it.enviada }
+    val enviadas = promos.filter { it.enviada }
 
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Surface(shape = RoundedCornerShape(18.dp), color = Tarjeta, border = BorderStroke(1.dp, Borde)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                    Text("Nueva promo", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (editando.isEmpty()) "Nueva promo" else "Editando borrador", fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.weight(1f))
+                        if (editando.isNotEmpty()) TextButton(onClick = limpiar) { Text("Descartar cambios", color = TextoSuave) }
+                    }
                     Text(
                         when (val n = suscriptos) {
                             null -> "Les llega a los clientes que aceptaron recibir promos en su pasaporte."
@@ -165,44 +192,117 @@ fun PromosScreen(vm: CafeViewModel, modifier: Modifier) {
                         }
                     }
                     aviso?.let { Text(it, color = Perdida, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)) }
-                    Button(
-                        onClick = { confirmar = true },
-                        enabled = puedeEnviar,
-                        shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(vertical = 14.dp),
-                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Enviar promo", fontWeight = FontWeight.ExtraBold)
+                    // Cuándo mandarla: ahora o en un día y hora.
+                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = cuando == null,
+                            onClick = { cuando = null },
+                            label = { Text("Mandar ahora") },
+                        )
+                        InputChip(
+                            selected = cuando != null,
+                            onClick = { eligiendoCuando = true },
+                            leadingIcon = { Icon(Icons.Filled.Schedule, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                            label = { Text(cuando?.let { "Programada: ${Formato.fechaHora(it)}" } ?: "Programar") },
+                        )
+                    }
+                    Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                vm.guardarPromo(editando, titulo, texto, imagen, borrador = true, programadaPara = cuando ?: 0)
+                                limpiar()
+                                aviso = null
+                            },
+                            enabled = puedeEnviar,
+                            shape = RoundedCornerShape(14.dp),
+                            contentPadding = PaddingValues(vertical = 14.dp),
+                            modifier = Modifier.weight(1f),
+                        ) { Text("Guardar borrador", fontWeight = FontWeight.Bold) }
+                        Button(
+                            onClick = {
+                                if (cuando != null && cuando!! <= System.currentTimeMillis()) aviso = "Esa hora ya pasó. Elegí otra o tocá Mandar ahora."
+                                else confirmar = true
+                            },
+                            enabled = puedeEnviar,
+                            shape = RoundedCornerShape(14.dp),
+                            contentPadding = PaddingValues(vertical = 14.dp),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Icon(if (cuando == null) Icons.AutoMirrored.Filled.Send else Icons.Filled.Schedule, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(if (cuando == null) "Enviar" else "Programar", fontWeight = FontWeight.ExtraBold)
+                        }
                     }
                 }
             }
         }
-        if (promos.isNotEmpty()) {
+        if (pendientes.isNotEmpty()) {
+            item { Text("BORRADORES Y PROGRAMADAS", color = TextoSuave, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp) }
+        }
+        items(pendientes, key = { it.id }) { p ->
+            // Si ya está saliendo ("enviando…"), no se toca para no mandarla dos veces.
+            val saliendo = !p.borrador && p.programadaPara <= System.currentTimeMillis()
+            FilaPromo(
+                p,
+                alEditar = if (saliendo) null else ({
+                    // Mientras se edita queda como borrador, así GitHub no la manda a medio cambiar.
+                    if (!p.borrador) vm.guardarPromo(p.id, p.titulo, p.texto, p.imagen, borrador = true, programadaPara = p.programadaPara)
+                    editando = p.id; titulo = p.titulo; texto = p.texto; imagen = p.imagen
+                    cuando = p.programadaPara.takeIf { it > System.currentTimeMillis() }
+                    aviso = null
+                }),
+                alBorrar = if (saliendo) null else ({ borrar = p }),
+            )
+        }
+        if (enviadas.isNotEmpty()) {
             item { Text("ENVIADAS", color = TextoSuave, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp) }
         }
-        items(promos, key = { it.id }) { p -> FilaPromo(p) { quitar = p } }
+        items(enviadas, key = { it.id }) { p -> FilaPromo(p, alTerminar = { quitar = p }) }
     }
 
     if (confirmar) {
         AlertDialog(
             onDismissRequest = { confirmar = false },
-            title = { Text("¿Mandar la promo?") },
+            title = { Text(if (cuando == null) "¿Mandar la promo?" else "¿Programar la promo?") },
             text = {
+                val aQuien = suscriptos?.let { " a $it ${if (it == 1L) "cliente" else "clientes"}" } ?: ""
                 Text(
-                    "Llega como notificación en 15 a 30 minutos" +
-                        (suscriptos?.let { " a $it ${if (it == 1L) "cliente" else "clientes"}" } ?: "") +
+                    (cuando?.let { "Se manda$aQuien el ${Formato.fechaHora(it)} (puede demorar hasta 30 minutos)" }
+                        ?: "Llega como notificación$aQuien en 15 a 30 minutos") +
                         ". Una vez enviada no se puede borrar del celular de los clientes."
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
-                    vm.enviarPromo(titulo, texto, imagen)
-                    titulo = ""; texto = ""; imagen = ""; confirmar = false
-                }) { Text("Mandar") }
+                    vm.guardarPromo(editando, titulo, texto, imagen, borrador = false, programadaPara = cuando ?: 0)
+                    limpiar(); confirmar = false
+                }) { Text(if (cuando == null) "Mandar" else "Programar") }
             },
             dismissButton = { TextButton(onClick = { confirmar = false }) { Text("Cancelar") } },
+        )
+    }
+
+    borrar?.let { p ->
+        AlertDialog(
+            onDismissRequest = { borrar = null },
+            title = { Text("¿Borrar esta promo?") },
+            text = { Text(if (p.borrador) "Se borra el borrador." else "Se cancela y no se manda.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.borrarPromo(p)
+                    if (editando == p.id) limpiar()
+                    borrar = null
+                }) { Text("Borrar", color = Perdida) }
+            },
+            dismissButton = { TextButton(onClick = { borrar = null }) { Text("Cancelar") } },
+        )
+    }
+
+    if (eligiendoCuando) {
+        ElegirFechaHora(
+            inicial = cuando,
+            alCerrar = { eligiendoCuando = false },
+            alElegir = { cuando = it; eligiendoCuando = false; aviso = null },
         )
     }
 
@@ -218,7 +318,7 @@ fun PromosScreen(vm: CafeViewModel, modifier: Modifier) {
 }
 
 @Composable
-private fun FilaPromo(p: Promo, alQuitar: () -> Unit) {
+private fun FilaPromo(p: Promo, alTerminar: (() -> Unit)? = null, alEditar: (() -> Unit)? = null, alBorrar: (() -> Unit)? = null) {
     Surface(shape = RoundedCornerShape(16.dp), color = Tarjeta, border = BorderStroke(1.dp, Borde)) {
         Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (p.imagen.isNotEmpty()) {
@@ -232,18 +332,24 @@ private fun FilaPromo(p: Promo, alQuitar: () -> Unit) {
                     listOfNotNull(
                         Formato.fechaHora(p.creada),
                         when {
+                            p.borrador -> "borrador"
+                            !p.enviada && p.programadaPara > System.currentTimeMillis() -> "programada para ${Formato.fechaHora(p.programadaPara)}"
                             !p.enviada -> "enviando…"
                             p.enviados == 1 -> "llegó a 1 cliente"
                             else -> "llegó a ${p.enviados} clientes"
                         },
                         if (!p.activa) "terminada" else null,
                     ).joinToString(" · "),
-                    color = if (p.enviada) Ganancia else Ambar,
+                    color = when { p.enviada -> Ganancia; p.borrador -> TextoSuave; else -> Ambar },
                     fontSize = 12.sp,
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
-            if (p.activa) TextButton(onClick = alQuitar) { Text("Terminar", color = TextoSuave) }
+            Column(horizontalAlignment = Alignment.End) {
+                if (alEditar != null) TextButton(onClick = alEditar) { Text("Editar", color = Ambar) }
+                if (alBorrar != null) TextButton(onClick = alBorrar) { Text("Borrar", color = TextoSuave) }
+                if (alTerminar != null && p.activa) TextButton(onClick = alTerminar) { Text("Terminar", color = TextoSuave) }
+            }
         }
     }
 }
@@ -297,4 +403,47 @@ private fun achicarImagen(contexto: Context, uri: Uri): String {
         calidad -= 10
     } while (salida.size > 450_000 && calidad >= 40)
     return "data:image/jpeg;base64," + Base64.encodeToString(salida, Base64.NO_WRAP)
+}
+
+/** Calendario y después reloj, para programar una promo. Solo deja elegir desde hoy. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ElegirFechaHora(inicial: Long?, alCerrar: () -> Unit, alElegir: (Long) -> Unit) {
+    val zona = ZoneId.systemDefault()
+    val base = inicial?.let { Instant.ofEpochMilli(it).atZone(zona).toLocalDateTime() }
+        ?: LocalDateTime.now().plusHours(1).withMinute(0)
+    var dia by remember { mutableStateOf<LocalDate?>(null) }
+    val hoyUtc = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    if (dia == null) {
+        val estado = rememberDatePickerState(
+            initialSelectedDateMillis = base.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= hoyUtc
+            },
+        )
+        DatePickerDialog(
+            onDismissRequest = alCerrar,
+            confirmButton = {
+                TextButton(onClick = {
+                    estado.selectedDateMillis?.let { dia = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                }) { Text("Siguiente") }
+            },
+            dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar") } },
+        ) {
+            DatePicker(state = estado, title = { Text("¿Qué día la mandamos?", Modifier.padding(start = 24.dp, top = 16.dp)) })
+        }
+    } else {
+        val reloj = rememberTimePickerState(initialHour = base.hour, initialMinute = base.minute, is24Hour = true)
+        AlertDialog(
+            onDismissRequest = alCerrar,
+            title = { Text("¿A qué hora?") },
+            text = { TimePicker(state = reloj) },
+            confirmButton = {
+                TextButton(onClick = {
+                    alElegir(dia!!.atTime(LocalTime.of(reloj.hour, reloj.minute)).atZone(zona).toInstant().toEpochMilli())
+                }) { Text("Listo") }
+            },
+            dismissButton = { TextButton(onClick = { dia = null }) { Text("Atrás") } },
+        )
+    }
 }

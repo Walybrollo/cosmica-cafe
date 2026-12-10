@@ -621,9 +621,9 @@ async function iniciar() {
     if (ultimoCliente) pintarSuscripcion(ultimoCliente);
   }).catch(() => {});
 
-  // Promos vigentes (las ve cualquiera; las carga el equipo desde la app del local).
+  // Promos vigentes ya enviadas, sin borradores ni programadas (las ve cualquiera; las carga el equipo desde la app del local).
   fs.onSnapshot(fs.query(fs.collection(db, "promos"), fs.where("activa", "==", true)), (snap) => {
-    const lista = snap.docs.map((d) => d.data()).sort((a, b) => (b.creada || 0) - (a.creada || 0)).slice(0, 3);
+    const lista = snap.docs.map((d) => d.data()).filter((p) => p.enviada).sort((a, b) => (b.creada || 0) - (a.creada || 0)).slice(0, 3);
     pintarPromos(lista);
   }, () => pintarPromos([]));
 
