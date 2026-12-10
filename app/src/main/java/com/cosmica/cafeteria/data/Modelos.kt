@@ -142,6 +142,10 @@ data class Promo(
     val enviados: Int = 0,
     /** false si se quitó del pasaporte. */
     val activa: Boolean = true,
+    /** true mientras es un borrador: no se manda ni se ve en el pasaporte. */
+    val borrador: Boolean = false,
+    /** Cuándo mandarla (milisegundos); 0 = lo antes posible. */
+    val programadaPara: Long = 0,
 )
 
 data class Gasto(

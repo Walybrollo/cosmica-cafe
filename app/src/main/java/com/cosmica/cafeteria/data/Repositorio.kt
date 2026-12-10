@@ -329,20 +329,31 @@ class Repositorio(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
     fun promos(): Flow<List<Promo>> =
         escuchar("promos", promosCol.orderBy("creada", Query.Direction.DESCENDING).limit(10), ::aPromo)
 
-    /** Guarda una promo nueva; GitHub la manda por notificación en los próximos minutos. */
-    fun nuevaPromo(titulo: String, texto: String, imagen: String, creadaPor: String) {
-        promosCol.document().set(
+    /**
+     * Guarda una promo nueva o un borrador editado. Si no es borrador, GitHub la manda por notificación
+     * a partir de [Promo.programadaPara] (o en los próximos minutos si es 0).
+     */
+    fun guardarPromo(p: Promo) {
+        val doc = if (p.id.isEmpty()) promosCol.document() else promosCol.document(p.id)
+        doc.set(
             mapOf(
-                "titulo" to titulo,
-                "texto" to texto,
-                "imagen" to imagen,
+                "titulo" to p.titulo,
+                "texto" to p.texto,
+                "imagen" to p.imagen,
                 "creada" to System.currentTimeMillis(),
-                "creadaPor" to creadaPor,
+                "creadaPor" to p.creadaPor,
                 "enviada" to false,
                 "enviados" to 0,
                 "activa" to true,
+                "borrador" to p.borrador,
+                "programadaPara" to p.programadaPara,
             )
         )
+    }
+
+    /** Borra una promo que todavía no se mandó (borrador o programada). */
+    fun borrarPromo(id: String) {
+        promosCol.document(id).delete()
     }
 
     /** Saca la promo del pasaporte de los clientes (la notificación ya enviada no se puede borrar). */
@@ -421,6 +432,8 @@ class Repositorio(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
         enviada = d.getBoolean("enviada") ?: false,
         enviados = d.getLong("enviados")?.toInt() ?: 0,
         activa = d.getBoolean("activa") ?: true,
+        borrador = d.getBoolean("borrador") ?: false,
+        programadaPara = d.getLong("programadaPara") ?: 0,
     )
 
     private fun aCliente(d: DocumentSnapshot): Cliente = Cliente(
