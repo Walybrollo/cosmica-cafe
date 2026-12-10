@@ -1,0 +1,43 @@
+name: Promos por notificación
+
+# Cada 15 minutos revisa si en la app del local se cargó una promo nueva y la manda.
+# Para mandarla al instante: pestaña Actions > "Promos por notificación" > Run workflow.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+# Nunca dos a la vez, así no se manda la misma promo dos veces.
+concurrency:
+  group: promos
+  cancel-in-progress: false
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Revisar la clave de Firebase
+        id: clave
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: |
+          if [ -z "$FIREBASE_SA" ]; then
+            echo "::notice::Falta el secreto FIREBASE_SA (ver LEEME.md). No se manda nada."
+            echo "hay=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "hay=si" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.clave.outputs.hay == 'si'
+      - uses: actions/setup-node@v4
+        if: steps.clave.outputs.hay == 'si'
+        with:
+          node-version: 20
+      - name: Mandar promos nuevas
+        if: steps.clave.outputs.hay == 'si'
+        working-directory: scripts/avisos
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: |
+          npm install --no-audit --no-fund
+          node promos.mjs

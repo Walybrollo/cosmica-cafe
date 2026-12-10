@@ -1,6 +1,6 @@
 // Permite instalar el pasaporte como app y abrirlo aunque la señal sea mala.
 // Siempre intenta traer la versión nueva; si no hay internet, usa la guardada.
-const CACHE = "pasaporte-v2";
+const CACHE = "pasaporte-v3";
 const ARCHIVOS = ["./", "index.html", "config.js", "qrcode.js", "logo.png", "icono-192.png", "manifest.webmanifest"];
 
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS))));
@@ -19,18 +19,31 @@ self.addEventListener("fetch", (e) => {
   );
 });
 
-// Notificación de cumpleaños (la manda .github/workflows/cumples.yml por Firebase Cloud Messaging).
+// Notificaciones de cumpleaños y de promos (las manda GitHub por Firebase Cloud Messaging,
+// ver .github/workflows/cumples.yml y promos.yml).
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch {}
   const n = d.data || d.notification || {};
-  e.waitUntil(self.registration.showNotification(n.titulo || n.title || "Cósmica Coffee", {
-    body: n.texto || n.body || "",
-    icon: "icono-192.png",
-    badge: "icono-192.png",
-    tag: "cumple",
-    data: { link: n.link || "./" },
-  }));
+  e.waitUntil((async () => {
+    const opciones = {
+      body: n.texto || n.body || "",
+      icon: "icono-192.png",
+      badge: "icono-192.png",
+      tag: n.tipo === "promo" ? "promo-" + (n.id || "") : "cumple",
+      data: { link: n.link || "./" },
+    };
+    // La imagen de la promo no entra en el aviso: se baja aparte (las promos son públicas).
+    if (n.imagen) {
+      try {
+        const r = await fetch(n.imagen);
+        const j = await r.json();
+        const img = j?.fields?.imagen?.stringValue;
+        if (img && img.startsWith("data:image/")) opciones.image = img;
+      } catch {}
+    }
+    await self.registration.showNotification(n.titulo || n.title || "Cósmica Coffee", opciones);
+  })());
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();

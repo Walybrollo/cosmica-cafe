@@ -1,5 +1,6 @@
 package com.cosmica.cafeteria.data
 
+import com.google.firebase.firestore.AggregateSource
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -37,6 +38,7 @@ class Repositorio(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
     private val insumos = db.collection("insumos")
     private val movimientos = db.collection("movimientos")
     private val clientes = db.collection("clientes")
+    private val promosCol = db.collection("promos")
     private val rubros = db.collection("rubros")
 
     private val _problema = MutableStateFlow<String?>(null)
@@ -323,6 +325,35 @@ class Repositorio(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
         desellar(v)
     }
 
+    /** Últimas promos, la más nueva primero. */
+    fun promos(): Flow<List<Promo>> =
+        escuchar("promos", promosCol.orderBy("creada", Query.Direction.DESCENDING).limit(10), ::aPromo)
+
+    /** Guarda una promo nueva; GitHub la manda por notificación en los próximos minutos. */
+    fun nuevaPromo(titulo: String, texto: String, imagen: String, creadaPor: String) {
+        promosCol.document().set(
+            mapOf(
+                "titulo" to titulo,
+                "texto" to texto,
+                "imagen" to imagen,
+                "creada" to System.currentTimeMillis(),
+                "creadaPor" to creadaPor,
+                "enviada" to false,
+                "enviados" to 0,
+                "activa" to true,
+            )
+        )
+    }
+
+    /** Saca la promo del pasaporte de los clientes (la notificación ya enviada no se puede borrar). */
+    fun quitarPromo(id: String) {
+        promosCol.document(id).update("activa", false)
+    }
+
+    /** Cuántos clientes aceptaron recibir promos. Necesita internet. */
+    suspend fun clientesConPromos(): Long =
+        clientes.whereEqualTo("promos", true).count().get(AggregateSource.SERVER).await().count
+
     fun guardarGasto(g: Gasto) {
         val doc = if (g.id.isEmpty()) gastos.document() else gastos.document(g.id)
         doc.set(
@@ -379,6 +410,18 @@ class Repositorio(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
             cumple = d.getBoolean("cumple") ?: false,
         )
     }
+
+    private fun aPromo(d: DocumentSnapshot): Promo = Promo(
+        id = d.id,
+        titulo = d.getString("titulo") ?: "",
+        texto = d.getString("texto") ?: "",
+        imagen = d.getString("imagen") ?: "",
+        creada = d.getLong("creada") ?: 0,
+        creadaPor = d.getString("creadaPor") ?: "",
+        enviada = d.getBoolean("enviada") ?: false,
+        enviados = d.getLong("enviados")?.toInt() ?: 0,
+        activa = d.getBoolean("activa") ?: true,
+    )
 
     private fun aCliente(d: DocumentSnapshot): Cliente = Cliente(
         id = d.id,

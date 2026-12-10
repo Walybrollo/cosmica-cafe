@@ -92,6 +92,18 @@ toca *Ya tengo pasaporte: entrar con Google* y recupera sus sellos. Sin eso, el 
 En iPhone la notificación solo llega si el cliente instaló el pasaporte en la pantalla de inicio. Sin estos pasos
 todo lo demás funciona igual: el cliente ve el cartel de cumple al abrir el pasaporte.
 
+### Promos por notificación
+
+- **Mandar una promo:** en la app del local, *Menú* → pestaña **Promos**. Escribís el título y/o el mensaje, podés
+  agregar una imagen (se achica sola) y tocás *Enviar promo*. GitHub la manda en 15 a 30 minutos
+  (`.github/workflows/promos.yml`). Para que salga al instante: *Actions* → *Promos por notificación* → *Run workflow*.
+- **Quién la recibe:** los clientes que tocaron *Quiero recibir las promos* en su pasaporte. Además, las promos
+  vigentes se ven en el pasaporte de todos hasta que toques *Terminar*.
+- La imagen se ve en la notificación en Android; en iPhone llega solo el texto (y el cliente necesita el pasaporte
+  instalado en la pantalla de inicio). Recomendado: no más de 1 o 2 promos por semana.
+- GitHub pausa las tareas automáticas si el repositorio pasa 60 días sin cambios: si eso pasa, en *Actions* aparece el
+  botón para volver a activarlas.
+
 ## Cómo obtener el APK
 
 El proyecto está preparado para que GitHub arme el APK solo cada vez que se sube un cambio
