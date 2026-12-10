@@ -73,8 +73,8 @@ toca *Ya tengo pasaporte: entrar con Google* y recupera sus sellos. Sin eso, el 
 
 - El pasaporte festeja con papelitos cuando el cliente completa los 6 sellos, cuando canjea su café gratis y en su
   cumpleaños.
-- Después del primer canje le pide su **cumple** (día y mes, se carga una sola vez). También lo puede cargar desde el
-  botón 🎂 del pasaporte.
+- El café de cumple es un premio extra: se **desbloquea al completar el primer pasaporte**. Ahí le pide su **cumple**
+  (día y mes, se carga una sola vez); también lo puede cargar después desde el botón 🎂 del pasaporte.
 - Desde el día del cumple y durante 7 días tiene un **café de regalo** (una vez por año). Al escanear su QR en la app
   del local aparece *Café de cumpleaños*: se descuenta como el café gratis. Si se borra la venta, se le devuelve.
 

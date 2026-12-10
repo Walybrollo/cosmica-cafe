@@ -156,6 +156,7 @@
       </div>
       <p class="cumple-dato" id="cumpleDato" hidden></p>
       <button class="link" id="cargarCumple" type="button" hidden>🎂 Cargá tu cumple y te regalamos un café</button>
+      <p class="cumple-dato" id="cumpleBloqueado" hidden>🔒 Completá tu primer pasaporte y desbloqueá un café de regalo para tu cumple.</p>
     </div>
     <div class="tarjeta" id="promos" hidden>
       <h2 style="text-align:center">🪐 Promos de Cósmica</h2>
@@ -339,7 +340,10 @@ function pintarCumple(c) {
   const tiene = /^\d\d-\d\d$/.test(c.cumple || "");
   $("cumpleDato").hidden = !tiene || !!disp;
   if (tiene) $("cumpleDato").textContent = `🎂 Tu cumple: ${textoFecha(diaDeCumple(c.cumple, 2024))}. Esa semana tenés un café de regalo.`;
-  $("cargarCumple").hidden = tiene;
+  // El café de cumple es un premio extra: se desbloquea al completar el primer pasaporte.
+  const desbloqueado = (c.canjes || 0) >= 1 || (c.sellos || 0) >= META;
+  $("cargarCumple").hidden = tiene || !desbloqueado;
+  $("cumpleBloqueado").hidden = tiene || desbloqueado;
 }
 
 // Ventana para cargar el cumple. Se guarda con la función que pone iniciar() (o la de la demo).
@@ -489,7 +493,8 @@ function revisarFiestas(id, c) {
     } else if (canjes > antes.canjes) {
       fiesta("☕", "¡Café gratis!", `¡Disfrutalo${nombre ? ", " + nombre : ""}! Ya arrancás a juntar planetas para el próximo.`, pedirCumple);
     } else if (s >= META && antes.sellos < META) {
-      fiesta("🚀", "¡Misión cumplida!", "Completaste tu pasaporte. Tu próximo café va por la casa: mostrá tu QR al pedirlo.");
+      fiesta("🚀", "¡Misión cumplida!", "Completaste tu pasaporte. Tu próximo café va por la casa: mostrá tu QR al pedirlo."
+        + (sinCumple ? " ¡Y desbloqueaste el café de cumpleaños!" : ""), pedirCumple);
     } else if (disp && antes.saludo !== disp.anio) {
       fiesta("🎂", disp.hoyEsElDia ? "¡Hoy es tu cumple!" : "¡Es tu semana de cumple!", "Pasá por Cósmica: tu café va por la casa.");
     }
@@ -514,9 +519,9 @@ const demo = new URLSearchParams(location.search).get("demo");
 if (demo !== null) {
   // Extras de la demo: &cumple=12-08 (cumple cargado) y &fiesta=premio|canje|cumple (simula lo que acaba de pasar).
   const q = new URLSearchParams(location.search);
-  const c = { nombre: "Ana", sellos: Number(demo) || 0, canjes: 1, codigo: "K7P2QX", qr: "demo-cliente-cosmica", cumple: q.get("cumple") || "" };
+  const c = { nombre: "Ana", sellos: Number(demo) || 0, canjes: q.get("fiesta") === "canje" ? 1 : Number(q.get("canjes") || 0), codigo: "K7P2QX", qr: "demo-cliente-cosmica", cumple: q.get("cumple") || "" };
   const f = q.get("fiesta");
-  const antes = { sellos: f === "premio" ? META - 1 : c.sellos, canjes: f === "canje" ? 0 : 1, anioCumple: 0, saludo: 0 };
+  const antes = { sellos: f === "premio" ? META - 1 : c.sellos, canjes: f === "canje" ? 0 : c.canjes, anioCumple: 0, saludo: 0 };
   if (f === "cumple") c.cumpleCanjeado = hoy().getFullYear();
   try { localStorage.setItem("fiestas-demo", JSON.stringify(antes)); } catch {}
   guardarCumple = async (cumple) => { c.cumple = cumple; pintar(c); };
