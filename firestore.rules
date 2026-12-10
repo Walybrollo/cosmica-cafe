@@ -10,8 +10,9 @@ service cloud.firestore {
     match /{lista}/{id} { allow read, write: if esDelEquipo(); }
 
     // Pasaporte de sellos: cada cliente entra anónimo desde la página y solo ve su propio pasaporte.
-    // Puede crearlo en 0, cambiarse el nombre, cargar su cumple (una sola vez) y la dirección para
-    // avisarle, y elegir si recibe promos; los sellos y los cafés de regalo los maneja solo el equipo.
+    // Puede crearlo en 0, cambiarse el nombre, cargar su cumple (una sola vez y recién después de
+    // completar su primer pasaporte), la dirección para avisarle y si recibe promos.
+    // Los sellos y los cafés de regalo los maneja solo el equipo.
     match /clientes/{uid} {
       function esElCliente() { return request.auth != null && request.auth.uid == uid; }
       function nombreValido() {
@@ -27,6 +28,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre', 'cumple', 'avisos', 'promos'])
         && (!cambia('promos') || request.resource.data.promos is bool)
         && (!cambia('cumple') || (!('cumple' in resource.data)
+            && (resource.data.canjes >= 1 || resource.data.sellos >= 6)
             && request.resource.data.cumple is string
             && request.resource.data.cumple.matches('(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')))
         && (!cambia('avisos') || (request.resource.data.avisos is string && request.resource.data.avisos.size() < 500));
