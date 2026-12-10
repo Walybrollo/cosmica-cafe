@@ -126,6 +126,24 @@ data class SelloVenta(
     val cumple: Boolean = false,
 )
 
+/**
+ * Promo que se manda por notificación a los clientes que la aceptaron y se muestra en su pasaporte.
+ * [imagen] es una foto JPEG achicada, guardada como "data:image/jpeg;base64,..." (vacía si no tiene).
+ */
+data class Promo(
+    val id: String = "",
+    val titulo: String,
+    val texto: String,
+    val imagen: String = "",
+    val creada: Long = 0,
+    val creadaPor: String = "",
+    /** true cuando GitHub ya mandó la notificación. */
+    val enviada: Boolean = false,
+    val enviados: Int = 0,
+    /** false si se quitó del pasaporte. */
+    val activa: Boolean = true,
+)
+
 data class Gasto(
     val id: String = "",
     val fecha: Long,

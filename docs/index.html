@@ -92,6 +92,11 @@
   .cumple-hoy .torta { font-size: 34px; display: block; animation: latido 1.6s ease-in-out infinite; }
   .cumple-hoy strong { display: block; font-size: 19px; margin-top: 4px; }
   @keyframes latido { 50% { transform: scale(1.12); } }
+  .promo { border-top: 1px solid var(--borde); padding-top: 14px; margin-top: 14px; }
+  .promo:first-child { border-top: 0; padding-top: 0; margin-top: 10px; }
+  .promo img { width: 100%; border-radius: 14px; display: block; margin-bottom: 10px; }
+  .promo strong { display: block; font-size: 17px; }
+  .promo p { color: var(--suave); white-space: pre-line; margin-top: 2px; }
   .cumple-dato { text-align: center; font-size: 13px; color: var(--suave); margin-top: 14px; }
   button.link { background: none; color: var(--ambar); width: auto; padding: 6px 4px; margin: 10px auto 0; display: block; font-weight: 800; font-size: 14px; }
 
@@ -152,6 +157,10 @@
       <p class="cumple-dato" id="cumpleDato" hidden></p>
       <button class="link" id="cargarCumple" type="button" hidden>🎂 Cargá tu cumple y te regalamos un café</button>
     </div>
+    <div class="tarjeta" id="promos" hidden>
+      <h2 style="text-align:center">🪐 Promos de Cósmica</h2>
+      <div id="listaPromos"></div>
+    </div>
     <div class="tarjeta" style="text-align:center">
       <h2>Mostrá este QR al pagar</h2>
       <p class="suave">Te sellamos un planeta por cada café.</p>
@@ -163,6 +172,11 @@
         <button id="guardar" class="secundario" type="button" hidden>Guardar mis sellos con Google</button>
         <p id="guardado" class="suave" hidden>✓ Sellos guardados en tu cuenta de Google<br><span id="guardadoMail" style="color:var(--texto)"></span></p>
       </div>
+      <div id="suscripcion" hidden>
+        <button id="quieroPromos" class="secundario" type="button">🔔 Quiero recibir las promos</button>
+        <p id="conPromos" class="suave" hidden>🔔 Te avisamos las promos de Cósmica<br><button class="link" id="sinPromos" type="button" style="font-size:13px;color:var(--suave)">Dejar de recibirlas</button></p>
+      </div>
+      <p id="promosIphone" class="pie" hidden>🔔 Para recibir las promos, primero agregá el pasaporte a tu pantalla de inicio.</p>
       <button id="instalar" type="button" hidden>Instalar la app en el teléfono</button>
       <p class="pie" id="pieInstalar" style="margin-top:12px">Para tenerla como app: en el menú del navegador tocá “Instalar app” o “Agregar a pantalla de inicio”.</p>
     </div>
@@ -282,6 +296,7 @@ function pintar(c) {
   $("codigo").textContent = c.codigo || "";
   dibujarQR(c.qr);
   pintarCumple(c);
+  pintarSuscripcion(c);
   mostrar("pasaporte");
 }
 
@@ -359,6 +374,49 @@ $("formCumple").addEventListener("submit", async (ev) => {
     $("cumpleGuardar").disabled = false;
   }
 });
+
+// ---- Promos ----
+let cambiarPromos = async () => {};
+let pushDisponible = false;
+
+function pintarPromos(lista) {
+  const caja = $("listaPromos");
+  caja.textContent = "";
+  for (const p of lista) {
+    const d = document.createElement("div");
+    d.className = "promo";
+    if (/^data:image\/(jpeg|png|webp);base64,/.test(p.imagen || "")) {
+      const img = document.createElement("img");
+      img.src = p.imagen; img.alt = p.titulo || "Promo";
+      d.appendChild(img);
+    }
+    if (p.titulo) { const t = document.createElement("strong"); t.textContent = p.titulo; d.appendChild(t); }
+    if (p.texto) { const t = document.createElement("p"); t.textContent = p.texto; d.appendChild(t); }
+    caja.appendChild(d);
+  }
+  $("promos").hidden = lista.length === 0;
+}
+
+function pintarSuscripcion(c) {
+  const esIphone = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const instalada = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  $("suscripcion").hidden = !pushDisponible;
+  $("promosIphone").hidden = pushDisponible || !esIphone || instalada;
+  $("quieroPromos").hidden = !!c.promos;
+  $("conPromos").hidden = !c.promos;
+}
+
+async function tocarPromos(quiere, boton) {
+  boton.disabled = true;
+  try { await cambiarPromos(quiere); }
+  catch (e) {
+    alert(window.Notification?.permission === "denied"
+      ? "Las notificaciones están bloqueadas para esta página. Activalas en los ajustes del navegador."
+      : "No se pudo activar el aviso (" + (e.code || e.message) + ").");
+  } finally { boton.disabled = false; }
+}
+$("quieroPromos").addEventListener("click", (e) => tocarPromos(true, e.currentTarget));
+$("sinPromos").addEventListener("click", (e) => tocarPromos(false, e.currentTarget));
 
 // ---- Felicitaciones ----
 let alCerrarFiesta = null;
@@ -463,6 +521,9 @@ if (demo !== null) {
   try { localStorage.setItem("fiestas-demo", JSON.stringify(antes)); } catch {}
   guardarCumple = async (cumple) => { c.cumple = cumple; pintar(c); };
   puedeAvisar = async () => true;
+  pushDisponible = true;
+  cambiarPromos = async (quiere) => { c.promos = quiere; pintar(c); };
+  if (q.get("promo") !== null) pintarPromos([{ titulo: "☕ Happy hour cósmico", texto: "2x1 en todos los cafés de 16 a 18 h.\nVale hasta el viernes.", imagen: "" }]);
   pintar(c);
   revisarFiestas("demo", c);
   $("guardar").hidden = false;
@@ -483,6 +544,7 @@ async function iniciar() {
   const google = new auth.GoogleAuthProvider();
   google.setCustomParameters({ prompt: "select_account" });
   let ref = null;
+  let ultimoCliente = null;
   let cortar = null;
 
   // Cada teléfono arranca con un usuario anónimo (sin correo ni contraseña).
@@ -506,6 +568,7 @@ async function iniciar() {
         return;
       }
       const datos = snap.data();
+      ultimoCliente = datos;
       pintar({ ...datos, qr: u.uid });
       revisarFiestas(u.uid, datos);
       refrescarAviso(datos);
@@ -542,10 +605,27 @@ async function iniciar() {
     }
   };
 
+  cambiarPromos = async (quiere) => {
+    if (!quiere) { await fs.updateDoc(ref, { promos: false }); return; }
+    const token = await pedirToken(); // pide permiso para notificaciones
+    if (!token) throw new Error("sin permiso");
+    await fs.updateDoc(ref, { promos: true, avisos: token });
+  };
+  obtenerMensajeria().then((x) => {
+    pushDisponible = !!x && window.Notification?.permission !== "denied";
+    if (ultimoCliente) pintarSuscripcion(ultimoCliente);
+  }).catch(() => {});
+
+  // Promos vigentes (las ve cualquiera; las carga el equipo desde la app del local).
+  fs.onSnapshot(fs.query(fs.collection(db, "promos"), fs.where("activa", "==", true)), (snap) => {
+    const lista = snap.docs.map((d) => d.data()).sort((a, b) => (b.creada || 0) - (a.creada || 0)).slice(0, 3);
+    pintarPromos(lista);
+  }, () => pintarPromos([]));
+
   // Si ya dio permiso, mantiene al día la dirección para avisarle (cambia cada tanto).
   let avisoRevisado = false;
   async function refrescarAviso(datos) {
-    if (avisoRevisado || !datos.cumple || !("Notification" in window) || Notification.permission !== "granted") return;
+    if (avisoRevisado || !(datos.cumple || datos.promos) || !("Notification" in window) || Notification.permission !== "granted") return;
     avisoRevisado = true;
     try {
       const token = await pedirToken();

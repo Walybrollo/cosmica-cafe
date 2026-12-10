@@ -11,6 +11,7 @@ import com.cosmica.cafeteria.data.Insumo
 import com.cosmica.cafeteria.data.MovimientoStock
 import com.cosmica.cafeteria.data.Gasto
 import com.cosmica.cafeteria.data.Producto
+import com.cosmica.cafeteria.data.Promo
 import com.cosmica.cafeteria.data.Repositorio
 import com.cosmica.cafeteria.data.ResumenProducto
 import com.cosmica.cafeteria.data.Sesion
@@ -166,6 +167,18 @@ class CafeViewModel(private val repo: Repositorio, private val sesion: Sesion) :
         conSesion { repo.cierresDelMes(YearMonth.now()) }.map { l -> l.firstOrNull { it.dia == LocalDate.now().toString() } },
         null,
     )
+
+    // ---- Promos ----
+
+    val promos: StateFlow<List<Promo>> = estado(conSesion { repo.promos() }, emptyList())
+
+    fun enviarPromo(titulo: String, texto: String, imagen: String) =
+        repo.nuevaPromo(titulo.trim(), texto.trim(), imagen, nombreUsuario)
+
+    fun quitarPromo(p: Promo) = repo.quitarPromo(p.id)
+
+    /** Cuántos clientes reciben promos, o null si no hay internet. */
+    suspend fun clientesConPromos(): Long? = try { repo.clientesConPromos() } catch (e: Exception) { null }
 
     // ---- Stock ----
 

@@ -29,7 +29,7 @@ jobs:
           node-version: 20
       - name: Mandar avisos
         if: steps.clave.outputs.hay == 'si'
-        working-directory: scripts/cumples
+        working-directory: scripts/avisos
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
         run: |

@@ -1,0 +1,9 @@
+{
+  "name": "cosmica-avisos",
+  "private": true,
+  "type": "module",
+  "description": "Notificaciones del pasaporte: cumpleaños (cumples.yml) y promos (promos.yml).",
+  "dependencies": {
+    "firebase-admin": "12.7.0"
+  }
+}
