@@ -1,0 +1,9 @@
+{
+  "name": "cosmica-avisos-cumple",
+  "private": true,
+  "type": "module",
+  "description": "Manda la notificación de cumpleaños a los clientes del pasaporte. La corre .github/workflows/cumples.yml.",
+  "dependencies": {
+    "firebase-admin": "12.7.0"
+  }
+}

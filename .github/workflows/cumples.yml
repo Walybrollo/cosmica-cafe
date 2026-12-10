@@ -1,0 +1,37 @@
+name: Avisos de cumpleaños
+
+# Todos los días a las 9 de la mañana (hora de Argentina) avisa a los clientes que cumplen años.
+on:
+  schedule:
+    - cron: "0 12 * * *"
+  workflow_dispatch:
+
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Revisar la clave de Firebase
+        id: clave
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: |
+          if [ -z "$FIREBASE_SA" ]; then
+            echo "::notice::Falta el secreto FIREBASE_SA (ver LEEME.md, avisos de cumpleaños). No se manda nada."
+            echo "hay=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "hay=si" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.clave.outputs.hay == 'si'
+      - uses: actions/setup-node@v4
+        if: steps.clave.outputs.hay == 'si'
+        with:
+          node-version: 20
+      - name: Mandar avisos
+        if: steps.clave.outputs.hay == 'si'
+        working-directory: scripts/cumples
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: |
+          npm install --no-audit --no-fund
+          node avisar.mjs

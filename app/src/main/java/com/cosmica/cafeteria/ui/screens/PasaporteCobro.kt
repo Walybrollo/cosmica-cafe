@@ -82,6 +82,8 @@ fun SeccionPasaporte(
     alQuitarCliente: () -> Unit,
     alCambiarSellos: (Int) -> Unit,
     alCanjear: (Boolean) -> Unit,
+    cumple: Boolean = false,
+    alUsarCumple: (Boolean) -> Unit = {},
 ) {
     val contexto = LocalContext.current
     val alcance = rememberCoroutineScope()
@@ -164,12 +166,13 @@ fun SeccionPasaporte(
 
     val meta = Pasaporte.SELLOS_PARA_PREMIO
     val tienePremio = cliente.sellos >= meta
+    val tieneCumple = cliente.cumpleDisponible() != null
     val quedan = cliente.sellos + sellos - if (canje) meta else 0
 
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = Tarjeta2,
-        border = BorderStroke(1.dp, if (tienePremio) Ambar.copy(alpha = 0.7f) else Borde),
+        border = BorderStroke(1.dp, if (tienePremio || tieneCumple) Ambar.copy(alpha = 0.7f) else Borde),
     ) {
         Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -185,6 +188,28 @@ fun SeccionPasaporte(
                 IconButton(onClick = alQuitarCliente) { Icon(Icons.Filled.Close, contentDescription = "Quitar cliente") }
             }
             Planetitas(cliente.sellos, Modifier.padding(top = 6.dp, bottom = 4.dp))
+            if (tieneCumple) {
+                Text(
+                    "🎂 ¡Está de cumple! Tiene un café de regalo.",
+                    color = Ambar,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 2.dp, bottom = 2.dp),
+                )
+                FilterChip(
+                    selected = cumple,
+                    onClick = { alUsarCumple(!cumple) },
+                    label = { Text("🎂 Café de cumpleaños (−${Formato.dinero(precioGratis)})", fontWeight = FontWeight.SemiBold) },
+                    shape = RoundedCornerShape(50),
+                    border = null,
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = Ambar.copy(alpha = 0.14f),
+                        labelColor = Ambar,
+                        selectedContainerColor = Ambar,
+                        selectedLabelColor = SobreAmbar,
+                    ),
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Cafés a sellar", Modifier.weight(1f))
                 IconButton(onClick = { alCambiarSellos(sellos - 1) }, enabled = sellos > 0) {

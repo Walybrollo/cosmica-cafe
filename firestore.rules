@@ -10,7 +10,8 @@ service cloud.firestore {
     match /{lista}/{id} { allow read, write: if esDelEquipo(); }
 
     // Pasaporte de sellos: cada cliente entra anónimo desde la página y solo ve su propio pasaporte.
-    // Puede crearlo en 0 y cambiarse el nombre; los sellos los suma solo el equipo desde la app.
+    // Puede crearlo en 0, cambiarse el nombre, cargar su cumple (una sola vez) y la dirección para
+    // avisarle; los sellos y los cafés de regalo los maneja solo el equipo desde la app.
     match /clientes/{uid} {
       function esElCliente() { return request.auth != null && request.auth.uid == uid; }
       function nombreValido() {
@@ -21,8 +22,13 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['nombre', 'codigo', 'sellos', 'canjes', 'creado'])
         && request.resource.data.codigo is string && request.resource.data.codigo.size() == 6
         && request.resource.data.sellos == 0 && request.resource.data.canjes == 0;
+      function cambia(campo) { return request.resource.data.diff(resource.data).affectedKeys().hasAny([campo]); }
       allow update: if esElCliente() && nombreValido()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre', 'cumple', 'avisos'])
+        && (!cambia('cumple') || (!('cumple' in resource.data)
+            && request.resource.data.cumple is string
+            && request.resource.data.cumple.matches('(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')))
+        && (!cambia('avisos') || (request.resource.data.avisos is string && request.resource.data.avisos.size() < 500));
     }
   }
 }
