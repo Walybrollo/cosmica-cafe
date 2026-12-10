@@ -18,4 +18,4 @@ export const DIAS_CUMPLE = 7;
 
 // Clave pública para las notificaciones (Firebase > Configuración del proyecto > Cloud Messaging >
 // Certificados push web > Generar par de claves). Vacía = no se ofrece el aviso por notificación.
-export const AVISOS_VAPID = "";
+export const AVISOS_VAPID = "BIo4FfXRVOzeALZwRDD3cqh4t5QdZ0O-jfKQLEafYE0yORU0Fs5JPSfusYOXkETvHjhYLY0iisV2vEu1mdJO6Jo";
