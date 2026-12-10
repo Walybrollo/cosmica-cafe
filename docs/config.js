@@ -1,14 +1,13 @@
 // Conexión con el proyecto de Firebase de Cósmica (el mismo que usa la app del local).
-// Si el pasaporte muestra un error de conexión, en la consola de Firebase andá a
-// Configuración del proyecto > Tus apps > Agregar app > Web (</>), y pegá acá los datos que te da.
+// Sale de la consola de Firebase: Configuración del proyecto > Tus apps > app Web "Pasaporte".
 export const firebaseConfig = {
-  apiKey: "AIzaSyACSRcBaCxXHwdijVKerlIqAY91lHLM98U",
+  apiKey: "AIzaSyC5XIy-gZ1Z3P-zzp6ou7ywHcjenEPzaiM",
   authDomain: "cosmica-cafe.firebaseapp.com",
   projectId: "cosmica-cafe",
   storageBucket: "cosmica-cafe.firebasestorage.app",
   messagingSenderId: "255888566458",
-  // Hace falta para las notificaciones: sale de registrar la app Web en Firebase.
-  appId: "",
+  // Datos de la app Web "Pasaporte" registrada en Firebase (hacen falta para las notificaciones).
+  appId: "1:255888566458:web:5b48bed2aa181c24857a83",
 };
 
 // Cuántos sellos hacen falta para el café gratis (el 7mo va por la casa).
