@@ -188,6 +188,20 @@ class CafeViewModel(private val repo: Repositorio, private val sesion: Sesion) :
     /** Cuántos clientes reciben promos, o null si no hay internet. */
     suspend fun clientesConPromos(): Long? = try { repo.clientesConPromos() } catch (e: Exception) { null }
 
+    // ---- Clientes del pasaporte ----
+
+    /** Pasaportes ordenados: primero los que vinieron hace menos. */
+    val clientes: StateFlow<List<Cliente>> = estado(
+        conSesion { repo.clientes() }.map { l ->
+            l.sortedWith(compareByDescending<Cliente> { maxOf(it.ultimaVisita, it.creado) }.thenBy { it.nombre.lowercase() })
+        },
+        emptyList(),
+    )
+
+    fun ajustarSellos(c: Cliente, cambio: Int) = repo.ajustarSellos(c, cambio, nombreUsuario)
+
+    fun borrarCliente(c: Cliente) = repo.borrarCliente(c, nombreUsuario)
+
     // ---- Stock ----
 
     /** Rubros de mercadería: los que vienen de entrada más los creados por el equipo. */

@@ -69,6 +69,15 @@ Android aparece el botón *Instalar la app*; en iPhone, *Compartir → Agregar a
 Con **Guardar mis sellos con Google** el pasaporte queda en su cuenta: si cambia de teléfono o borra el navegador,
 toca *Ya tengo pasaporte: entrar con Google* y recupera sus sellos. Sin eso, el pasaporte vive solo en ese navegador.
 
+### Clientes (pestaña en *Menú*)
+
+- Lista de todos los pasaportes, con buscador por nombre o código y la fecha de la última visita.
+- Tocás uno para **sumar sellos** (si no tenía el celular al pagar) o **descontar** (si hubo un error).
+- **Eliminar pasaporte:** para los duplicados (por ejemplo, si el cliente borró los datos del navegador y
+  arrancó uno nuevo). Primero sumale los sellos al nuevo y después eliminá el viejo. Los nombres repetidos
+  aparecen marcados con *¿duplicado?*.
+- Cada cambio queda anotado en la colección `ajustesSellos` de Firestore (quién, cuándo, cuánto).
+
 ### Felicitaciones y café de cumpleaños
 
 - El pasaporte festeja con papelitos cuando el cliente completa los 6 sellos, cuando canjea su café gratis y en su

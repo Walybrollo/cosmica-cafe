@@ -92,6 +92,12 @@ data class Cliente(
     val cumple: String = "",
     /** Año en que usó su último café de cumpleaños (0 si nunca). */
     val cumpleCanjeado: Int = 0,
+    /** Última vez que se le sellaron cafés (0 si nunca). */
+    val ultimaVisita: Long = 0,
+    /** Cuándo creó el pasaporte (0 si no se sabe). */
+    val creado: Long = 0,
+    /** Si aceptó recibir promos. */
+    val promos: Boolean = false,
 ) {
     /**
      * Si hoy tiene el café de cumpleaños disponible, el año de ese cumple; si no, null.
