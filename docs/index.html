@@ -534,6 +534,10 @@ if (demo !== null) {
   $("guardar").hidden = false;
 } else {
   iniciar().catch((e) => fallar("Revisá tu conexión a internet. (" + (e.code || e.message) + ")"));
+  // Si en 20 segundos no abrió, se avisa en vez de quedar trabado.
+  setTimeout(() => {
+    if (!$("cargando").hidden) fallar("Está tardando mucho en abrir. Revisá tu conexión a internet y probá de nuevo.");
+  }, 20000);
 }
 
 async function iniciar() {
@@ -574,8 +578,15 @@ async function iniciar() {
       }
       const datos = snap.data();
       ultimoCliente = datos;
-      pintar({ ...datos, qr: u.uid });
-      revisarFiestas(u.uid, datos);
+      try {
+        pintar({ ...datos, qr: u.uid });
+      } catch (e) {
+        // Sin esto, un dato raro deja la pantalla en "Abriendo tu pasaporte…" para siempre.
+        console.error(e);
+        fallar("No se pudo mostrar tu pasaporte. (" + e.message + ")");
+        return;
+      }
+      try { revisarFiestas(u.uid, datos); } catch (e) { console.error(e); }
       refrescarAviso(datos);
     }, (e) => fallar("No se pudo leer tu pasaporte. (" + e.code + ")"));
   });
@@ -596,7 +607,12 @@ async function iniciar() {
   async function pedirToken() {
     const x = await obtenerMensajeria();
     if (!x) return null;
-    return x.m.getToken(x.msg, { vapidKey: AVISOS_VAPID, serviceWorkerRegistration: await navigator.serviceWorker.ready });
+    // Si el service worker no arranca, "ready" nunca termina: se corta a los 10 s para no dejar el botón trabado.
+    const registro = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise((_, no) => setTimeout(() => no(new Error("sin service worker")), 10000)),
+    ]);
+    return x.m.getToken(x.msg, { vapidKey: AVISOS_VAPID, serviceWorkerRegistration: registro });
   }
 
   guardarCumple = async (cumple, avisar) => {

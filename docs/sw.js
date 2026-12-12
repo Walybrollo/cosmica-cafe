@@ -1,21 +1,26 @@
 // Permite instalar el pasaporte como app y abrirlo aunque la señal sea mala.
 // Siempre intenta traer la versión nueva; si no hay internet, usa la guardada.
-const CACHE = "pasaporte-v3";
+const CACHE = "pasaporte-v4";
 const ARCHIVOS = ["./", "index.html", "config.js", "qrcode.js", "logo.png", "icono-192.png", "manifest.webmanifest"];
 
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS))));
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", (e) => e.waitUntil(
+  caches.keys()
+    .then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim())
+));
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    // Si la red no contesta en 5 s (señal mala), se usa la copia guardada para no quedar en blanco.
+    Promise.race([fetch(e.request), new Promise((_, no) => setTimeout(() => no(new Error("lenta")), 5000))])
       .then((r) => {
         const copia = r.clone();
         caches.open(CACHE).then((c) => c.put(e.request, copia));
         return r;
       })
-      .catch(() => caches.match(e.request, { ignoreSearch: true }))
+      .catch(async () => (await caches.match(e.request, { ignoreSearch: true })) || fetch(e.request))
   );
 });
 
