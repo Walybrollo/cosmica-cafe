@@ -264,6 +264,41 @@ class Repositorio(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
         return doc?.let(::aCliente)
     }
 
+    /** Todos los pasaportes de clientes, para la pestaña Clientes. */
+    fun clientes(): Flow<List<Cliente>> = escuchar("clientes", clientes, ::aCliente)
+
+    /**
+     * Suma o descuenta sellos a mano (se olvidó el celular, o hubo un error) y deja anotado
+     * quién lo hizo en la colección "ajustesSellos".
+     */
+    fun ajustarSellos(c: Cliente, cambio: Int, quien: String) {
+        if (cambio == 0) return
+        val datos = mutableMapOf<String, Any>("sellos" to FieldValue.increment(cambio.toLong()))
+        if (cambio > 0) datos["ultimaVisita"] = System.currentTimeMillis()
+        clientes.document(c.id).update(datos)
+        anotarAjuste(c, if (cambio > 0) "suma a mano" else "descuento a mano", cambio, quien)
+    }
+
+    /** Borra un pasaporte (por ejemplo, uno duplicado) y lo deja anotado. */
+    fun borrarCliente(c: Cliente, quien: String) {
+        clientes.document(c.id).delete()
+        anotarAjuste(c, "pasaporte eliminado (tenía ${c.sellos} sellos y ${c.canjes} canjes)", -c.sellos, quien)
+    }
+
+    private fun anotarAjuste(c: Cliente, motivo: String, cambio: Int, quien: String) {
+        db.collection("ajustesSellos").document().set(
+            mapOf(
+                "clienteId" to c.id,
+                "clienteNombre" to c.nombre,
+                "clienteCodigo" to c.codigo,
+                "cambio" to cambio,
+                "motivo" to motivo,
+                "quien" to quien,
+                "fecha" to System.currentTimeMillis(),
+            )
+        )
+    }
+
     /** Suma los sellos de la venta y, si canjea, descuenta los del café gratis. */
     private fun sellar(s: SelloVenta) {
         val cambio = s.sellos - if (s.canje) Pasaporte.SELLOS_PARA_PREMIO else 0
@@ -444,6 +479,9 @@ class Repositorio(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
         canjes = d.getLong("canjes")?.toInt() ?: 0,
         cumple = d.getString("cumple") ?: "",
         cumpleCanjeado = d.getLong("cumpleCanjeado")?.toInt() ?: 0,
+        ultimaVisita = d.getLong("ultimaVisita") ?: 0,
+        creado = d.getTimestamp("creado")?.toDate()?.time ?: 0,
+        promos = d.getBoolean("promos") ?: false,
     )
 
     private fun aCierre(d: DocumentSnapshot): Cierre? = d.getString("dia")?.let { dia ->

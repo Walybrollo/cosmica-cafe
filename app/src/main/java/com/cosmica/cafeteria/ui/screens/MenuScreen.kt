@@ -65,11 +65,13 @@ fun MenuScreen(vm: CafeViewModel, modifier: Modifier) {
                 text = { Text(if (paraComprar > 0) "Stock · $paraComprar" else "Stock") },
             )
             Tab(selected = pestana == 2, onClick = { pestana = 2 }, text = { Text("Promos") })
+            Tab(selected = pestana == 3, onClick = { pestana = 3 }, text = { Text("Clientes") })
         }
         when (pestana) {
             0 -> ProductosScreen(vm, Modifier.weight(1f))
             1 -> StockScreen(vm, Modifier.weight(1f))
-            else -> PromosScreen(vm, Modifier.weight(1f))
+            2 -> PromosScreen(vm, Modifier.weight(1f))
+            else -> ClientesScreen(vm, Modifier.weight(1f))
         }
     }
 }
