@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import com.cosmica.cafeteria.CafeViewModel
 import com.cosmica.cafeteria.data.Categorias
 import com.cosmica.cafeteria.data.Cliente
+import com.cosmica.cafeteria.data.Pasaporte
 import com.cosmica.cafeteria.data.SelloVenta
 import com.cosmica.cafeteria.data.Producto
 import com.cosmica.cafeteria.data.Venta
@@ -477,9 +478,10 @@ private fun HojaCobro(
                     precioGratis = precioGratis,
                     alElegirCliente = { c ->
                         cliente = c
-                        canje = false
                         cumple = false
-                        sellos = maxOf(1, cantidadCafes)
+                        // Si ya juntó los sellos, el café gratis se aplica solo (se puede destildar).
+                        canje = c.sellos >= Pasaporte.SELLOS_PARA_PREMIO
+                        sellos = if (canje) (cantidadCafes - 1).coerceAtLeast(0) else maxOf(1, cantidadCafes)
                     },
                     alQuitarCliente = { cliente = null; canje = false; cumple = false },
                     alCambiarSellos = { sellos = it.coerceAtLeast(0) },

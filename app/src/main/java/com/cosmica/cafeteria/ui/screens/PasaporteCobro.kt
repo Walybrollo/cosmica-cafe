@@ -221,10 +221,18 @@ fun SeccionPasaporte(
                 }
             }
             if (tienePremio) {
+                Text(
+                    if (canje) "☕ ¡Completó el pasaporte! El café gratis ya está aplicado en este cobro."
+                    else "☕ Tiene un café gratis. Tocá abajo para canjearlo.",
+                    color = Ambar,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 2.dp, bottom = 2.dp, end = 8.dp),
+                )
                 FilterChip(
                     selected = canje,
                     onClick = { alCanjear(!canje) },
-                    label = { Text("Canjear café gratis (−${Formato.dinero(precioGratis)})", fontWeight = FontWeight.SemiBold) },
+                    label = { Text((if (canje) "✓ Café gratis canjeado" else "Canjear café gratis") + " (−${Formato.dinero(precioGratis)})", fontWeight = FontWeight.SemiBold) },
                     shape = RoundedCornerShape(50),
                     border = null,
                     colors = FilterChipDefaults.filterChipColors(

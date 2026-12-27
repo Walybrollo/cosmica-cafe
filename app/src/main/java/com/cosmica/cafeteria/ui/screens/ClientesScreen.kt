@@ -126,8 +126,9 @@ private fun FilaCliente(c: Cliente, posibleDuplicado: Boolean, alTocar: () -> Un
                         "Código ${c.codigo}",
                         if (c.ultimaVisita > 0) "última visita ${Formato.fecha(c.ultimaVisita)}" else "sin visitas",
                         if (posibleDuplicado) "¿duplicado?" else null,
+                        if (c.sellos > Pasaporte.SELLOS_PARA_PREMIO) "pasó los ${Pasaporte.SELLOS_PARA_PREMIO}: ¿café gratis sin canjear?" else null,
                     ).joinToString(" · "),
-                    color = if (posibleDuplicado) Ambar else TextoSuave,
+                    color = if (posibleDuplicado || c.sellos > Pasaporte.SELLOS_PARA_PREMIO) Ambar else TextoSuave,
                     fontSize = 12.sp,
                 )
             }
